@@ -1,0 +1,66 @@
+*** Comments ***
+=========================================================================
+ Copyright 2024 Technexion Ltd.
+ Test Case No      : Case TNUT-344
+ Category          : Stress Test  
+ Script name       : IO_operation_on_multi_core_Stress_NG.robot
+ Author            : Raymond 
+ Date created      : 20240712
+=========================================================================
+*** Settings ***
+Library        Collections
+Library        DateTime
+Library        Process
+Resource       ../Resources/Common_Params.robot
+
+*** Variables ***
+#Unit is seconds
+
+
+
+*** Keywords ***
+StressNG Test
+    [Arguments]    ${Duration}
+    SW Package Check    stress-ng
+    SerialLibrary.Write Data     grep processor /proc/cpuinfo | wc -l${\n}
+    Sleep    1
+    ${data}=    SerialLibrary.Read All Data    UTF-8
+    @{lines}=    Split To Lines    ${data}
+    ${CPU_Num}=      Get From List    ${lines}    1
+    
+    
+    
+    Log    \nCPU Core Number is ${CPU_Num}  console=${DEBUG_LOG}       
+    
+    IF    ${CPU_Num} == 4 
+
+        SerialLibrary.Write Data    taskset 0x1 stress-ng --cpu ${CPU_Num} --io 1 --timeout ${Duration} &${\n}
+        SerialLibrary.Write Data    taskset 0x2 stress-ng --cpu ${CPU_Num} --io 1 --timeout ${Duration} &${\n}
+        SerialLibrary.Write Data    taskset 0x4 stress-ng --cpu ${CPU_Num} --io 1 --timeout ${Duration} &${\n}
+        SerialLibrary.Write Data    taskset 0x8 stress-ng --cpu ${CPU_Num} --io 1 --timeout ${Duration} &${\n}
+
+    ELSE IF    ${CPU_Num} == 2 
+        SerialLibrary.Write Data    taskset 0x1 stress-ng --cpu ${CPU_Num} --io 1 --timeout ${Duration} &${\n}
+        SerialLibrary.Write Data    taskset 0x2 stress-ng --cpu ${CPU_Num} --io 1 --timeout ${Duration} &${\n}
+    ELSE IF    ${CPU_Num} == 1
+
+        SerialLibrary.Write Data    taskset 0x1 stress-ng --cpu ${CPU_Num} --io 1 --timeout ${Duration} &${\n}
+
+    END
+    ${CheckInterval}=  Evaluate    ${Duration} + 10
+    Sleep    ${CheckInterval}
+    
+    ${output}=    SerialLibrary.Read All Data    UTF-8
+    Log    ${output}  console=${DEBUG_LOG}   
+    Should Contain    ${output}    successful run completed
+       
+    RETURN    ${output} 
+
+
+  
+      
+ 
+
+
+
+
